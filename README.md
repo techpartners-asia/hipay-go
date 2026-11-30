@@ -42,7 +42,7 @@ client := hipay.New("https://api.hipay.mn", "TOKEN", "ENTITY_ID", hipay.WithClie
 ### Create checkout
 
 ```go
-resp, err := client.Checkout(1000.0) // amount in MNT
+resp, err := client.Checkout(hipay.CheckoutInput{Amount: 1000.0}) // amount in MNT
 if err != nil {
     log.Fatal(err)
 }
@@ -53,6 +53,35 @@ if resp.Code != 1 {
 fmt.Println(resp.CheckoutID)
 fmt.Println(resp.QrData)
 ```
+
+### Webhook / redirect URL
+
+Set a default `webhook_url` (HiPay calls it with the payment result) and
+`redirect_uri` once at initialization; every `Checkout` sends them:
+
+```go
+client := hipay.New("https://api.hipay.mn", "TOKEN", "ENTITY_ID",
+    hipay.WithWebhookURL("https://example.com/hipay/webhook"),
+    hipay.WithRedirectURI("https://example.com/payment/done"),
+)
+resp, err := client.Checkout(hipay.CheckoutInput{Amount: 1000.0})
+```
+
+Override per checkout via `CheckoutInput`. Empty fields fall back to the
+client defaults. HiPay calls the webhook with `GET ?checkoutId=...&paymentId=...`,
+so put your own identifiers in the path rather than the query string:
+
+```go
+resp, err := client.Checkout(hipay.CheckoutInput{
+    Amount:     1000.0,
+    WebhookURL: "https://example.com/hipay/webhook/INV-1",
+    TxnDesc:    "Order INV-1",
+})
+```
+
+> **Upgrading from v1.0.x:** `Checkout(amount float64)` is now
+> `Checkout(input CheckoutInput)`. Replace `client.Checkout(1000)` with
+> `client.Checkout(hipay.CheckoutInput{Amount: 1000})`.
 
 ### Get checkout status
 

@@ -15,13 +15,27 @@ type (
 	// HipayCheckoutRequest is the request body for creating a checkout.
 	// See: https://developers.hipay.mn (E-Commerce)
 	HipayCheckoutRequest struct {
-		EntityID  string          `json:"entityId"`  // Merchant entity ID
-		Amount    float64         `json:"amount"`   // Amount in MNT
-		Currency  string          `json:"currency"` // e.g. MNT
-		QrData    bool             `json:"qrData"`   // Request QR data in response
-		Signal    bool             `json:"signal"`   // Request push/signal channel
-		IpAddress string          `json:"ipaddress"`
-		Items    []*CheckOutItem   `json:"items,omitempty"` // Line items (optional)
+		EntityID    string          `json:"entityId"` // Merchant entity ID
+		Amount      float64         `json:"amount"`   // Amount in MNT
+		Currency    string          `json:"currency"` // e.g. MNT
+		QrData      bool            `json:"qrData"`   // Request QR data in response
+		Signal      bool            `json:"signal"`   // Request push/signal channel
+		IpAddress   string          `json:"ipaddress"`
+		Items       []*CheckOutItem `json:"items,omitempty"`        // Line items (optional)
+		RedirectURI string          `json:"redirect_uri,omitempty"` // URL to redirect the customer to after payment
+		WebhookURL  string          `json:"webhook_url,omitempty"`  // URL HiPay calls with the payment result
+		TxnDesc     string          `json:"txndesc,omitempty"`      // Transaction description (<= 255 chars)
+	}
+
+	// CheckoutInput holds per-checkout parameters for Checkout.
+	// Empty WebhookURL / RedirectURI fall back to the client defaults set
+	// via WithWebhookURL / WithRedirectURI.
+	CheckoutInput struct {
+		Amount      float64         // Amount in MNT (required)
+		WebhookURL  string          // Overrides the client's default webhook URL
+		RedirectURI string          // Overrides the client's default redirect URI
+		TxnDesc     string          // Transaction description (<= 255 chars)
+		Items       []*CheckOutItem // Line items (optional)
 	}
 
 	// CheckOutItem represents a line item in a checkout request.
@@ -39,13 +53,13 @@ type (
 	// HipayCheckoutResponse is the response from checkout create.
 	// See: https://developers.hipay.mn (E-Commerce)
 	HipayCheckoutResponse struct {
-		Code        int64      `json:"code"`        // 1 = success
+		Code        int64      `json:"code"` // 1 = success
 		Description string     `json:"description"`
 		RequestID   string     `json:"requestId"`
-		CheckoutID  string     `json:"checkoutId"`  // Use for CheckoutGet / CheckoutCancel
+		CheckoutID  string     `json:"checkoutId"` // Use for CheckoutGet / CheckoutCancel
 		Expires     string     `json:"expires"`
 		Signal      *Signal    `json:"signal,omitempty"` // Present when Signal requested
-		QrData      string     `json:"qrData"`      // QR payload for display
+		QrData      string     `json:"qrData"`           // QR payload for display
 		Message     string     `json:"message,omitempty"`
 		Details     []*Details `json:"details,omitempty"` // Error details when code != 1
 	}
@@ -65,7 +79,7 @@ type (
 		Amount         float64    `json:"amount,omitempty"`
 		Currency       string     `json:"currency,omitempty"`
 		DiscountAmount float64    `json:"discount_amount,omitempty"`
-		Status         string     `json:"status,omitempty"`     // Checkout status
+		Status         string     `json:"status,omitempty"` // Checkout status
 		StatusDate     string     `json:"status_date,omitempty"`
 		PaymentID      string     `json:"paymentId,omitempty"`
 		PaymentType    string     `json:"paymentType,omitempty"`
@@ -136,7 +150,7 @@ type (
 
 	// Data wraps the statement list and pagination info.
 	Data struct {
-		List       []*List `json:"list"`       // Payment rows
+		List       []*List `json:"list"` // Payment rows
 		EntityID   string  `json:"entityId"`
 		Date       string  `json:"date"`
 		Page       int64   `json:"page"`
