@@ -15,17 +15,21 @@ import (
 )
 
 type hipay struct {
-	endpoint string
-	token    string
-	entityId string
-	client   *resty.Client
+	endpoint    string
+	token       string
+	entityId    string
+	webhookURL  string
+	redirectURI string
+	client      *resty.Client
 }
 
 // Hipay is the HiPay SDK interface.
 type Hipay interface {
 	// Checkout creates a checkout session and returns QR data / checkout ID.
 	// See: https://developers.hipay.mn (E-Commerce)
-	Checkout(amount float64) (HipayCheckoutResponse, error)
+	// Empty WebhookURL / RedirectURI fall back to the client defaults
+	// (WithWebhookURL / WithRedirectURI).
+	Checkout(input CheckoutInput) (HipayCheckoutResponse, error)
 
 	// CheckoutGet returns the current status and details of a checkout.
 	// See: https://developers.hipay.mn (E-Commerce)
@@ -65,6 +69,26 @@ func WithClient(client *resty.Client) Option {
 	}
 }
 
+// WithWebhookURL sets the default webhook_url sent with every checkout, so
+// HiPay calls it with the payment result. Empty string is ignored.
+func WithWebhookURL(url string) Option {
+	return func(h *hipay) {
+		if url != "" {
+			h.webhookURL = url
+		}
+	}
+}
+
+// WithRedirectURI sets the default redirect_uri sent with every checkout.
+// Empty string is ignored.
+func WithRedirectURI(uri string) Option {
+	return func(h *hipay) {
+		if uri != "" {
+			h.redirectURI = uri
+		}
+	}
+}
+
 // New builds a new HiPay client.
 //
 //   - endpoint: HiPay API base URL (sandbox or production)
@@ -90,13 +114,25 @@ func New(endpoint, token, entityId string, options ...Option) Hipay {
 	return h
 }
 
-func (h *hipay) Checkout(amount float64) (HipayCheckoutResponse, error) {
+func (h *hipay) Checkout(input CheckoutInput) (HipayCheckoutResponse, error) {
+	webhookURL := input.WebhookURL
+	if webhookURL == "" {
+		webhookURL = h.webhookURL
+	}
+	redirectURI := input.RedirectURI
+	if redirectURI == "" {
+		redirectURI = h.redirectURI
+	}
 	request := HipayCheckoutRequest{
-		EntityID: h.entityId,
-		Amount:   amount,
-		Currency: "MNT",
-		QrData:   true,
-		Signal:   false,
+		EntityID:    h.entityId,
+		Amount:      input.Amount,
+		Currency:    "MNT",
+		QrData:      true,
+		Signal:      false,
+		Items:       input.Items,
+		RedirectURI: redirectURI,
+		WebhookURL:  webhookURL,
+		TxnDesc:     input.TxnDesc,
 	}
 
 	var response HipayCheckoutResponse
